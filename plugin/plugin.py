@@ -1,3 +1,4 @@
+from __future__ import absolute_import
 from . import _
 from Plugins.Plugin import PluginDescriptor
 from Screens.Screen import Screen
@@ -10,7 +11,7 @@ from Components.config import config, ConfigSubsection, ConfigSelection, ConfigI
 from Components.ConfigList import ConfigListScreen
 from Components.ServiceEventTracker import ServiceEventTracker
 from Tools.Directories import pathExists, fileExists
-from bitrate import Bitrate
+from .bitrate import Bitrate
 
 config.plugins.bitrate = ConfigSubsection()
 config.plugins.bitrate.background = ConfigSelection([("#00000000", _("black")), ("#54111112", _("transparent") + " - " + _("black"))], default="#00000000")
@@ -32,15 +33,15 @@ if getDesktop(0).size().width() >= 1920:
 
 class BitrateViewerExtra(Screen):
 	skin_compact_fullhd = """
-		<screen position="200,40" size="300,90" zPosition="%s" flags="wfNoBorder" backgroundColor="%s" title="Bitrate viewer">
-			<widget render="Label" source="video_caption" position="10,10" zPosition="1" size="100,32" font="Regular;30" transparent="1"/>
-			<widget render="Label" source="audio_caption" position="10,50" zPosition="1" size="100,32" font="Regular;30" transparent="1"/>
-			<widget render="Label" source="video" position="105,10" zPosition="1" size="185,32" font="Regular;30" halign="right" transparent="1"/>
-			<widget render="Label" source="audio" position="105,50" zPosition="1" size="185,32" font="Regular;30" halign="right" transparent="1"/>
+		<screen position="200,70" size="300,110" zPosition="%s" backgroundColor="%s" title="Bitrate viewer">
+			<widget render="Label" source="video_caption" position="10,22" zPosition="1" size="100,32" font="Regular;30" transparent="1"/>
+			<widget render="Label" source="audio_caption" position="10,62" zPosition="1" size="100,32" font="Regular;30" transparent="1"/>
+			<widget render="Label" source="video" position="105,22" zPosition="1" size="185,32" font="Regular;30" halign="right" transparent="1"/>
+			<widget render="Label" source="audio" position="105,62" zPosition="1" size="185,32" font="Regular;30" halign="right" transparent="1"/>
 		</screen>""" % (config.plugins.bitrate.z.value, config.plugins.bitrate.background.value)
 	skin_info_fullhd = """
 			<screen position="200,300" size="350,160" zPosition="%s" title="Bitrate viewer">
-				<eLabel position="5,10" size="80,22" text="video" font="Regular;20" />
+				<eLabel position="5,10" size="200,22" text="video kbit/s" font="Regular;20" />
 				<eLabel position="5,30" size="80,22" text="min" font="Regular;20" />
 				<widget name="vmin" position="5,50" size="80,22" font="Regular;20" />
 				<eLabel position="85,30" size="80,22" text="max" font="Regular;20" />
@@ -49,7 +50,7 @@ class BitrateViewerExtra(Screen):
 				<widget name="vavg" position="165,50" size="80,22" font="Regular;20" />
 				<eLabel position="245,30" size="80,22" text="current" font="Regular;20" />
 				<widget name="vcur" position="245,50" size="80,22" font="Regular;20" />
-				<eLabel position="5,80" size="80,22" text="audio" font="Regular;20" />
+				<eLabel position="5,80" size="200,22" text="audio kbit/s" font="Regular;20" />
 				<eLabel position="5,100" size="80,22" text="min" font="Regular;20" />
 				<widget name="amin" position="5,120" size="80,22" font="Regular;20" />
 				<eLabel position="85,100" size="80,22" text="max" font="Regular;20" />
@@ -103,14 +104,16 @@ class BitrateViewerExtra(Screen):
 		self.infobar_mode = infobar_mode
 		self.style_skin = config.plugins.bitrate.style_skin.value
 		self.startDelayTimer = eTimer()
+		self.skinName = ["BitrateViewerExtra"]
 		self.startDelayTimer.callback.append(self.bitrateAfrterDelayStart)
+		self.setTitle(_("Bitrate viewer"))
 		if config.plugins.bitrate.style_skin.value == "compact":
 			self["video_caption"] = StaticText(_("Video:"))
 			self["audio_caption"] = StaticText(_("Audio:"))
 			self["video"] = StaticText()
 			self["audio"] = StaticText()
+			self.skinName.insert(0, "BitrateViewerExtraCompact")
 		else:
-			self.setTitle(_("Bitrate viewer"))
 			self["vmin"] = Label("")
 			self["vmax"] = Label("")
 			self["vavg"] = Label("")
@@ -184,10 +187,29 @@ class BitrateViewerExtra(Screen):
 
 
 class BitrateViewerSetup(Screen, ConfigListScreen):
+	if not FULLHD:
+		skin = """
+			<screen position="center,center" size="640,310" title="Bitrate viewer setup" >
+				<widget name="config" position="10,45" size="620,255" />
+				<ePixmap pixmap="skin_default/buttons/green.png" position="440,0" zPosition="0" size="140,40" alphatest="on" />
+				<ePixmap pixmap="skin_default/buttons/red.png" position="60,0" zPosition="0" size="140,40" alphatest="on" />
+				<widget name="key_green" position="440,0" size="140,40" valign="center" halign="center" zPosition="1" font="Regular;20" transparent="1" backgroundColor="green" />
+				<widget name="key_red" position="60,0" size="140,40" valign="center" halign="center" zPosition="1" font="Regular;20" transparent="1" backgroundColor="red" />
+			</screen>"""
+	else:
+		skin = """
+			<screen position="center,center" size="1000,420" title="Bitrate viewer setup" >
+				<widget name="config" position="10,70" size="980,350" font="Regular;33" itemHeight="35" />
+				<ePixmap pixmap="skin_default/buttons/green.png" position="650,0" zPosition="0" size="250,40" alphatest="on" />
+				<ePixmap pixmap="skin_default/buttons/red.png" position="150,0" zPosition="0" size="250,40" alphatest="on" />
+				<widget name="key_green" position="630,0" size="250,40" valign="center" halign="center" zPosition="1" font="Regular;30" transparent="1" backgroundColor="green" />
+				<widget name="key_red" position="130,0" size="250,40" valign="center" halign="center" zPosition="1" font="Regular;30" transparent="1" backgroundColor="red" />
+			</screen>"""
+
 	def __init__(self, session):
+		self.skin = BitrateViewerSetup.skin
 		self.setup_title = _("Bitrate viewer setup")
 		Screen.__init__(self, session)
-		self.skinName = "Setup"
 		self["key_green"] = Label(_("Save/OK"))
 		self["key_red"] = Label(_("Cancel"))
 		self["actions"] = ActionMap(["SetupActions", "ColorActions"],
